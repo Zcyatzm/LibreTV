@@ -3,6 +3,11 @@
  *
  * ssrf.ts 仅使用 BlockList 做 CIDR 网段匹配（纯内存运算，不涉及 socket），
  * 这里用纯 JS 复刻相同网段表与语义，网段覆盖与 node:net BlockList 一致。
+ *
+ * 2026-12-26 修复：补充 isIP / isIPv4 / isIPv6 导出。
+ * 打包进 Worker 的 undici 在建立连接时会调用 net.isIP() 校验主机名，
+ * 此前垫片未导出该函数，导致所有出站 fetch 报 "k.isIP is not a function"
+ * （典型表现为 /api/source-list 拉取订阅列表失败）。
  */
 
 function ipv4ToInt(ip: string): number | null {
@@ -101,5 +106,24 @@ export class BlockList {
   }
 }
 
-export default { BlockList };
+// —— 以下为本次新增：undici 建立连接时依赖的 IP 校验函数 ——
+
+export function isIPv4(input: string): boolean {
+  return typeof input === 'string' && ipv4ToInt(input) !== null;
+}
+
+export function isIPv6(input: string): boolean {
+  if (typeof input !== 'string') return false;
+  // 与 Node 一致：接受链路本地地址的 zone 后缀（如 fe80::1%eth0），校验前剥离
+  return ipv6ToBigInt(input.replace(/%[0-9a-zA-Z]+$/, '')) !== null;
+}
+
+export function isIP(input: string): number {
+  if (typeof input !== 'string') return 0;
+  if (isIPv4(input)) return 4;
+  if (isIPv6(input)) return 6;
+  return 0;
+}
+
+export default { BlockList, isIP, isIPv4, isIPv6 };
 // 注：部分内容可能由AI生成
