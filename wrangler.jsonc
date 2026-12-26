@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "libretv",
+  "main": ".open-next/worker.js",
+  "upload_source_maps": true,
+  // 按部署当天日期设置即可（须 ≥ 2024-09-23，nodejs_compat 的最低要求）
+  "compatibility_date": "2026-12-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  // Cloudflare Workers 不支持 undici/node:net/node:dns（依赖原始 TCP socket 与 DNS API）。
+  // 通过 alias 把它们替换为 cloudflare-shims/ 下的兼容垫片：
+  // 仅打包 Workers 时生效，Node / Docker 运行时行为完全不变。
+  "alias": {
+    "undici": "./cloudflare-shims/undici-shim.ts",
+    "node:net": "./cloudflare-shims/net-shim.ts",
+    "net": "./cloudflare-shims/net-shim.ts",
+    "node:dns": "./cloudflare-shims/dns-shim.ts",
+    "dns": "./cloudflare-shims/dns-shim.ts",
+    "node:dns/promises": "./cloudflare-shims/dns-promises-shim.ts",
+    "dns/promises": "./cloudflare-shims/dns-promises-shim.ts"
+  }
+}
